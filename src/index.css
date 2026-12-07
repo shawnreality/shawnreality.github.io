@@ -1,65 +1,111 @@
 @import "tailwindcss";
-
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================================
+   SHAWN.REALITY — Tactile Editorial Instrument Design System
+   Dual-Surface Architecture: Archival Stone (Light) / Optical Carbon (Dark)
+   ============================================================================ */
+
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --primary: 220 90% 56%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 220 14% 96%;
-  --secondary-foreground: 220 9% 46%;
-  --muted: 220 14% 96%;
-  --muted-foreground: 220 9% 46%;
-  --accent: 280 80% 60%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 84.2% 60.2%;
+  /* Core Surfaces */
+  --surface-0: #f4f2ec;
+  --surface-1: #ece9e0;
+  --surface-2: #e2ded3;
+  --surface-elevated: #faf8f3;
+
+  /* Ink Hierarchy */
+  --ink-0: #141413;
+  --ink-1: #474540;
+  --ink-2: #75726a;
+  --ink-3: #9e9a90;
+
+  /* Structural Hairlines */
+  --rule-subtle: rgba(20, 20, 19, 0.09);
+  --rule-strong: rgba(20, 20, 19, 0.18);
+
+  /* Signal Vermilion — Singular Calibrated Accent */
+  --signal: #d9461f;
+  --signal-hover: #be3915;
+  --signal-soft: rgba(217, 70, 31, 0.1);
+
+  /* Legacy Shadcn-compatible HSL tokens mapped cleanly */
+  --background: 42 25% 94%;
+  --foreground: 40 5% 8%;
+  --card: 42 30% 97%;
+  --card-foreground: 40 5% 8%;
+  --popover: 42 30% 97%;
+  --popover-foreground: 40 5% 8%;
+  --primary: 13 75% 49%;
+  --primary-foreground: 42 25% 96%;
+  --secondary: 42 20% 90%;
+  --secondary-foreground: 40 5% 15%;
+  --muted: 42 18% 89%;
+  --muted-foreground: 42 6% 42%;
+  --accent: 13 75% 49%;
+  --accent-foreground: 42 25% 96%;
+  --destructive: 0 72% 48%;
   --destructive-foreground: 0 0% 98%;
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 220 90% 56%;
-  --chart-1: 220 70% 50%;
-  --chart-2: 280 65% 60%;
-  --chart-3: 340 75% 55%;
-  --chart-4: 160 60% 45%;
-  --chart-5: 30 80% 55%;
-  --radius: 0.5rem;
+  --border: 42 12% 84%;
+  --input: 42 12% 84%;
+  --ring: 13 75% 49%;
+  --radius: 0.375rem;
 }
 
 .dark {
-  --background: 222 47% 11%;
-  --foreground: 210 40% 98%;
-  --card: 222 47% 11%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222 47% 11%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 220 90% 56%;
-  --primary-foreground: 222 47% 11%;
-  --secondary: 217 33% 17%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
-  --accent: 280 80% 60%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 217 33% 17%;
-  --input: 217 33% 17%;
-  --ring: 220 90% 56%;
-  --chart-1: 220 70% 50%;
-  --chart-2: 280 65% 60%;
-  --chart-3: 340 75% 55%;
-  --chart-4: 160 60% 45%;
-  --chart-5: 30 80% 55%;
+  /* Core Surfaces — Optical Carbon */
+  --surface-0: #10100f;
+  --surface-1: #171715;
+  --surface-2: #21211e;
+  --surface-elevated: #1b1b19;
+
+  /* Ink Hierarchy */
+  --ink-0: #f2efe9;
+  --ink-1: #bcb8ae;
+  --ink-2: #87837a;
+  --ink-3: #5d5a53;
+
+  /* Structural Hairlines */
+  --rule-subtle: rgba(242, 239, 233, 0.09);
+  --rule-strong: rgba(242, 239, 233, 0.19);
+
+  /* Signal Vermilion — Tuned for Dark Luminance */
+  --signal: #ea5c36;
+  --signal-hover: #f36e4a;
+  --signal-soft: rgba(234, 92, 54, 0.14);
+
+  --background: 60 3% 6%;
+  --foreground: 40 22% 93%;
+  --card: 60 4% 10%;
+  --card-foreground: 40 22% 93%;
+  --popover: 60 4% 10%;
+  --popover-foreground: 40 22% 93%;
+  --primary: 13 81% 56%;
+  --primary-foreground: 60 3% 6%;
+  --secondary: 60 4% 13%;
+  --secondary-foreground: 40 16% 85%;
+  --muted: 60 4% 14%;
+  --muted-foreground: 42 6% 58%;
+  --accent: 13 81% 56%;
+  --accent-foreground: 60 3% 6%;
+  --destructive: 0 65% 42%;
+  --destructive-foreground: 40 22% 93%;
+  --border: 60 4% 18%;
+  --input: 60 4% 18%;
+  --ring: 13 81% 56%;
 }
 
 @theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink-0: var(--ink-0);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-signal: var(--signal);
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -79,50 +125,210 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --color-chart-1: hsl(var(--chart-1));
-  --color-chart-2: hsl(var(--chart-2));
-  --color-chart-3: hsl(var(--chart-3));
-  --color-chart-4: hsl(var(--chart-4));
-  --color-chart-5: hsl(var(--chart-5));
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--surface-0);
+    color: var(--ink-0);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--surface-0);
+    color: var(--ink-0);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  ::selection {
+    background-color: var(--signal);
+    color: #faf8f3;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
   }
 }
 
-@keyframes codeRain {
-  0% {
-    transform: translateY(-120vh);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.8;
-  }
-  85% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateY(110vh);
-    opacity: 0;
-  }
+/* Tactile Paper / Anodized Micro-Grain Materiality */
+.surface-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
 }
 
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+.dark .surface-grain::before {
+  opacity: 0.04;
+  mix-blend-mode: soft-light;
+}
+
+/* Editorial & Architectural Typography Utilities */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.032em;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.font-mono-spec {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural Surface & Hairline Helpers */
+.bg-surface-0 {
+  background-color: var(--surface-0);
+}
+.bg-surface-1 {
+  background-color: var(--surface-1);
+}
+.bg-surface-2 {
+  background-color: var(--surface-2);
+}
+.bg-surface-elevated {
+  background-color: var(--surface-elevated);
+}
+
+.text-ink-0 {
+  color: var(--ink-0);
+}
+.text-ink-1 {
+  color: var(--ink-1);
+}
+.text-ink-2 {
+  color: var(--ink-2);
+}
+.text-ink-3 {
+  color: var(--ink-3);
+}
+.text-signal {
+  color: var(--signal);
+}
+.bg-signal {
+  background-color: var(--signal);
+}
+.bg-signal-soft {
+  background-color: var(--signal-soft);
+}
+
+.border-rule {
+  border-color: var(--rule-subtle);
+}
+.border-rule-strong {
+  border-color: var(--rule-strong);
+}
+
+/* Architectural Frame Plate (replaces generic shadows/rounded cards) */
+.exhibition-plate {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--rule-subtle);
+  transition: border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exhibition-plate:hover {
+  border-color: var(--rule-strong);
+}
+
+/* Subtle Calibrated Corner Marks (Industrial Instrument Detailing) */
+.instrument-frame {
+  position: relative;
+  border: 1px solid var(--rule-subtle);
+  background-color: var(--surface-1);
+}
+
+.instrument-frame::before,
+.instrument-frame::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.instrument-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid var(--signal);
+  border-left: 1.5px solid var(--signal);
+}
+
+.instrument-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid var(--signal);
+  border-right: 1.5px solid var(--signal);
+}
+
+/* Editorial Underline Reveal */
+.link-editorial {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.link-editorial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.link-editorial:hover::after,
+.link-editorial:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Clean Scrollbar Hide */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

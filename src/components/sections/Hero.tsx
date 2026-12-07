@@ -1,212 +1,163 @@
-import React from "react";
 import { motion } from "framer-motion";
-import { ArrowDown, Github, Linkedin, Mail, FileText } from "lucide-react";
-import { profile } from "@/data";
-import { Button } from "@/components/ui/button";
-import TextType from "@/components/TextType";
-import DecryptedText from "@/components/DecryptedText";
+import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
+import { identity } from "@/data";
+import SpatialFieldCanvas from "@/components/SpatialFieldCanvas";
 
-const TYPING_TITLES = [
-    "Software Development Engineer",
-    "Mixed Reality Programmer",
-    "Immersive Tech Enthusiast",
-    "Prototyping the Future",
-];
-
-const CODE_STREAMS = [
-    { left: "8%", top: "12%", delay: "0s", text: "unity xr // quest link" },
-    { left: "18%", top: "30%", delay: "0.4s", text: "visionOS | realitykit 2" },
-    { left: "28%", top: "18%", delay: "1.2s", text: "swiftui + c# ecs" },
-    { left: "12%", top: "72%", delay: "0.7s", text: "cv: yolo-v5 gestures" },
-    { left: "26%", top: "58%", delay: "0.9s", text: "mr prototyping <> ux" },
-    { left: "68%", top: "18%", delay: "1.6s", text: "vr training sim [vcc]" },
-    { left: "80%", top: "28%", delay: "1.1s", text: "passthrough::meta" },
-    { left: "88%", top: "16%", delay: "0.2s", text: "haptics [] gloves" },
-    { left: "74%", top: "72%", delay: "0.5s", text: "ai + audio gen ∆wave" },
-    { left: "86%", top: "64%", delay: "1.4s", text: "ar muralview -> occl" },
-    { left: "62%", top: "82%", delay: "1.8s", text: "hand tracking | IK" },
-    { left: "14%", top: "84%", delay: "1s", text: "ubc • cdm • sfumdm" },
-];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function Hero() {
-    const decryptedBgProps = {
-        speed: 70,
-        maxIterations: 18,
-        sequential: true,
-        revealDirection: "center" as const,
-        characters: "01XYZ<>/\\|#[]{}",
-        animateOn: "both" as const,
-        className: "text-primary/80 dark:text-primary/70",
-        encryptedClassName: "text-primary/50 dark:text-primary/40",
-        parentClassName: "inline-block",
-    };
+  const scrollToWork = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const target = document.getElementById("work");
+    if (target) {
+      const top = target.getBoundingClientRect().top + window.scrollY - 76;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+  };
 
-    const scrollToAbout = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        e.preventDefault();
-        const target = document.querySelector("#about");
-        target?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    return (
-        <section
-            id="hero"
-            className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden pt-16 bg-background text-foreground isolate scroll-mt-36"
+  return (
+    <section
+      id="top"
+      className="relative pt-24 pb-16 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24 border-b border-rule"
+    >
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12">
+        {/* Top Architectural Metadata Strip */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: EASE }}
+          className="flex flex-wrap items-center justify-between gap-y-2 gap-x-6 pb-6 mb-8 sm:mb-12 border-b border-rule text-[11px] font-mono-spec uppercase tracking-[0.14em] text-ink-2"
         >
-            {/* Background Elements */}
-            <div
-                className="absolute inset-0 -z-20"
-                style={{
-                    backgroundImage:
-                        "radial-gradient(circle at 20% 20%, hsl(var(--primary) / 0.14), transparent 35%), radial-gradient(circle at 80% 30%, hsl(var(--accent) / 0.18), transparent 30%), radial-gradient(circle at 50% 80%, hsl(var(--primary) / 0.1), transparent 28%)",
-                }}
-            />
-            <div
-                className="absolute inset-0 -z-10 opacity-60 dark:opacity-80"
-                style={{
-                    backgroundImage:
-                        "linear-gradient(to right, hsl(var(--foreground) / 0.08) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--foreground) / 0.08) 1px, transparent 1px)",
-                    backgroundSize: "120px 120px",
-                }}
-            />
-            <div className="absolute inset-0 pointer-events-none -z-10">
-                <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-background/70 dark:from-background/70 dark:via-background/30 dark:to-background/80" />
-            </div>
-            <div className="absolute inset-0 pointer-events-none select-none z-0">
-                {CODE_STREAMS.map((stream, idx) => (
-                    <div
-                        key={`${stream.left}-${idx}`}
-                        className="absolute text-[11px] md:text-sm font-mono tracking-[0.3em] text-primary/80 dark:text-primary/70 drop-shadow-[0_6px_12px_rgba(0,0,0,0.25)] mix-blend-screen animate-pulse"
-                        style={{
-                            left: stream.left,
-                            top: stream.top,
-                            animationDelay: stream.delay,
-                        }}
-                    >
-                        <DecryptedText text={stream.text} {...decryptedBgProps} />
-                    </div>
-                ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-ink-0 font-medium">{identity.name}</span>
+            <span className="text-ink-3">/</span>
+            <span>{identity.disciplines.join(" · ")}</span>
+          </div>
+          <div className="hidden md:flex items-center gap-4">
+            <span>{identity.coordinates}</span>
+            <span className="text-ink-3">—</span>
+            <span className="text-ink-0">PORTFOLIO ARCHIVE 2022–2025</span>
+          </div>
+        </motion.div>
 
-            <div className="container px-4 md:px-6 flex flex-col items-center text-center gap-8 z-10">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                >
-                    <span className="text-sm md:text-base font-medium text-muted-foreground uppercase tracking-wider">
-                        <DecryptedText
-                            text="Welcome to my portfolio"
-                            speed={80}
-                            maxIterations={20}
-                            sequential
-                            revealDirection="center"
-                            characters="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/\\|~"
-                            className="text-foreground"
-                            encryptedClassName="text-muted-foreground"
-                            parentClassName="inline-block"
-                            animateOn="both"
-                        />
-                    </span>
-                </motion.div>
-
-                <motion.h1
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.1 }}
-                    className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight text-foreground drop-shadow-sm"
-                >
-                    Hi, I'm{" "}
-                    <span className="text-foreground">{profile.name}</span>
-                </motion.h1>
-
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.2 }}
-                    className="text-xl md:text-2xl text-muted-foreground font-medium"
-                >
-                    <TextType
-                        text={TYPING_TITLES}
-                        typingSpeed={75}
-                        pauseDuration={1500}
-                        showCursor
-                        cursorCharacter="|"
-                    />
-                </motion.p>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.4 }}
-                    className="flex flex-wrap gap-4 justify-center mt-4"
-                >
-                    <Button
-                        asChild
-                        size="lg"
-                        className="rounded-full bg-foreground text-background hover:bg-foreground/90 shadow-lg shadow-primary/10"
-                    >
-                        <a href={profile.cvPath} target="_blank" rel="noopener noreferrer">
-                            <FileText className="mr-2 h-4 w-4" /> Download CV
-                        </a>
-                    </Button>
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="lg"
-                        className="rounded-full border-foreground/40 text-foreground hover:bg-foreground/10"
-                    >
-                        <a href="#contact">Contact Me</a>
-                    </Button>
-                </motion.div>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.5 }}
-                    className="flex gap-4 mt-4"
-                >
-                    <a
-                        href={profile.socials.github}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-full bg-foreground/5 text-foreground hover:bg-foreground hover:text-background transition-colors"
-                    >
-                        <Github className="h-5 w-5" />
-                        <span className="sr-only">GitHub</span>
-                    </a>
-                    <a
-                        href={profile.socials.linkedin}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-full bg-foreground/5 text-foreground hover:bg-foreground hover:text-background transition-colors"
-                    >
-                        <Linkedin className="h-5 w-5" />
-                        <span className="sr-only">LinkedIn</span>
-                    </a>
-                    <a
-                        href={`mailto:${profile.socials.email}`}
-                        className="p-2 rounded-full bg-foreground/5 text-foreground hover:bg-foreground hover:text-background transition-colors"
-                    >
-                        <Mail className="h-5 w-5" />
-                        <span className="sr-only">Email</span>
-                    </a>
-                </motion.div>
-            </div>
-
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 1, duration: 1 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce"
+        {/* Main 12-Column Swiss Editorial Composition */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 xl:gap-14 items-start">
+          {/* Left Column — Monumental Typography & Positioning */}
+          <div className="lg:col-span-7 flex flex-col justify-between">
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.08, ease: EASE }}
+              className="font-display text-[clamp(2.5rem,5.4vw,4.9rem)] leading-[1.01] font-medium text-ink-0"
             >
+              {identity.headlineLead}{" "}
+              <em className="font-editorial italic font-normal text-signal pr-1">
+                {identity.headlineAccent}
+              </em>{" "}
+              {identity.headlineTail}
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.18, ease: EASE }}
+              className="mt-7 sm:mt-9 max-w-[58ch] text-[15px] sm:text-[17px] leading-[1.68] text-ink-1 font-normal"
+            >
+              {identity.statement}
+            </motion.p>
+
+            {/* Primary Actions & Direct Channels */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.28, ease: EASE }}
+              className="mt-8 sm:mt-10 flex flex-wrap items-center gap-3.5"
+            >
+              <a
+                href="#work"
+                id="hero-cta-work"
+                onClick={scrollToWork}
+                className="group inline-flex items-center gap-2.5 px-5 py-3 text-xs font-mono-spec uppercase tracking-[0.14em] bg-[var(--ink-0)] text-[var(--surface-0)] hover:bg-[var(--signal)] hover:text-[#FAF8F3] transition-colors duration-300"
+              >
+                Explore Selected Work
+                <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
+              </a>
+
+              <a
+                href={identity.cvPath}
+                id="hero-cta-cv"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-5 py-3 text-xs font-mono-spec uppercase tracking-[0.14em] border border-rule-strong text-ink-0 hover:border-[var(--signal)] hover:text-signal bg-surface-elevated/60 transition-colors duration-300"
+              >
+                Curriculum Vitae
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+
+              <div className="flex items-center gap-1.5 sm:ml-2 pl-0 sm:pl-3 sm:border-l border-rule">
                 <a
-                    href="#about"
-                    onClick={scrollToAbout}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  href={identity.socials.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  className="inline-flex h-10 w-10 items-center justify-center border border-rule hover:border-rule-strong text-ink-1 hover:text-ink-0 bg-surface-elevated/50 transition-colors"
                 >
-                    <ArrowDown className="h-6 w-6" />
+                  <Github className="h-4 w-4" />
                 </a>
+                <a
+                  href={identity.socials.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                  className="inline-flex h-10 w-10 items-center justify-center border border-rule hover:border-rule-strong text-ink-1 hover:text-ink-0 bg-surface-elevated/50 transition-colors"
+                >
+                  <Linkedin className="h-4 w-4" />
+                </a>
+                <a
+                  href={`mailto:${identity.socials.email}`}
+                  aria-label="Email Shawn Gao"
+                  className="inline-flex h-10 w-10 items-center justify-center border border-rule hover:border-rule-strong text-ink-1 hover:text-ink-0 bg-surface-elevated/50 transition-colors"
+                >
+                  <Mail className="h-4 w-4" />
+                </a>
+              </div>
             </motion.div>
-        </section>
-    );
+          </div>
+
+          {/* Right Column — Interactive 3D Kinematic Spatial Instrument */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, delay: 0.2, ease: EASE }}
+            className="lg:col-span-5"
+          >
+            <SpatialFieldCanvas />
+          </motion.div>
+        </div>
+
+        {/* Bottom 3-Pillar Interdisciplinary Practice Rail */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.36, ease: EASE }}
+          className="mt-14 sm:mt-16 lg:mt-20 pt-8 border-t border-rule grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8"
+        >
+          {identity.pillars.map((pillar) => (
+            <div key={pillar.index} className="flex flex-col gap-2">
+              <div className="flex items-center gap-2.5 text-[11px] font-mono-spec uppercase tracking-[0.14em] text-ink-2">
+                <span className="text-signal">{pillar.index}</span>
+                <span className="h-px flex-1 bg-[var(--rule-subtle)]" />
+              </div>
+              <h2 className="font-display text-base font-medium text-ink-0">
+                {pillar.title}
+              </h2>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                {pillar.detail}
+              </p>
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
 }
