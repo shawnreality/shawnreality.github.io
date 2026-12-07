@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -11,8 +11,10 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { identity, navLinks, projects, type Project } from "@/data";
+import { type Project } from "@/data";
+import { getPortfolioContent } from "@/data/zh";
 import { useTheme } from "./theme-provider";
+import { useLanguage } from "./language-provider";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -26,6 +28,10 @@ export default function CommandPalette({
   onSelectProject,
 }: CommandPaletteProps) {
   const { theme, toggleTheme } = useTheme();
+  const { lang } = useLanguage();
+  const { identity, navLinks, projects, copy } = getPortfolioContent(lang);
+  const t = copy.command;
+
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
@@ -58,18 +64,17 @@ export default function CommandPalette({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
 
-  const filteredProjects = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.subtitle.toLowerCase().includes(q) ||
-        p.domainLabel.toLowerCase().includes(q) ||
-        p.partner.toLowerCase().includes(q) ||
-        p.stack.some((s) => s.toLowerCase().includes(q))
-    );
-  }, [query]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredProjects = !normalizedQuery
+    ? projects
+    : projects.filter(
+        (p) =>
+          p.title.toLowerCase().includes(normalizedQuery) ||
+          p.subtitle.toLowerCase().includes(normalizedQuery) ||
+          p.domainLabel.toLowerCase().includes(normalizedQuery) ||
+          p.partner.toLowerCase().includes(normalizedQuery) ||
+          p.stack.some((s) => s.toLowerCase().includes(normalizedQuery))
+      );
 
   const jumpToSection = (id: string) => {
     onClose();
@@ -88,7 +93,7 @@ export default function CommandPalette({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.location.href = `mailto:${identity.socials.email}`;
+      window.open(`mailto:${identity.socials.email}`, "_self");
     }
   };
 
@@ -125,7 +130,7 @@ export default function CommandPalette({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search projects, technologies (Unity, visionOS, YOLO-v5, React)..."
+                placeholder={t.placeholder}
                 className="w-full bg-transparent text-sm text-ink-0 placeholder:text-ink-3 focus:outline-none"
               />
               <button
@@ -143,7 +148,7 @@ export default function CommandPalette({
               {!query.trim() && (
                 <div className="p-3">
                   <div className="px-2 pb-2 text-[10px] font-mono-spec uppercase tracking-[0.14em] text-ink-2">
-                    Sections &amp; Actions
+                    {t.sectionsHeader}
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2">
                     {navLinks.map((link) => (
@@ -166,7 +171,7 @@ export default function CommandPalette({
                     >
                       <span className="inline-flex items-center gap-2">
                         <FileText className="h-3.5 w-3.5 text-signal" />
-                        Download Resume
+                        {t.downloadResume}
                       </span>
                       <ArrowUpRight className="h-3 w-3 text-ink-3" />
                     </a>
@@ -181,7 +186,7 @@ export default function CommandPalette({
                         ) : (
                           <Copy className="h-3.5 w-3.5 text-ink-2" />
                         )}
-                        {copied ? "Email Copied" : "Copy Email"}
+                        {copied ? t.emailCopied : t.copyEmail}
                       </span>
                     </button>
                     <button
@@ -195,7 +200,7 @@ export default function CommandPalette({
                         ) : (
                           <Sun className="h-3.5 w-3.5 text-ink-2" />
                         )}
-                        {theme === "light" ? "Dark Surface" : "Light Surface"}
+                        {theme === "light" ? t.darkSurface : t.lightSurface}
                       </span>
                     </button>
                   </div>
@@ -205,12 +210,14 @@ export default function CommandPalette({
               {/* Projects List */}
               <div className="p-3">
                 <div className="px-2 pb-2 flex items-center justify-between text-[10px] font-mono-spec uppercase tracking-[0.14em] text-ink-2">
-                  <span>Case Studies</span>
-                  <span>{filteredProjects.length} / {projects.length}</span>
+                  <span>{t.caseStudiesHeader}</span>
+                  <span>
+                    {filteredProjects.length} / {projects.length}
+                  </span>
                 </div>
                 {filteredProjects.length === 0 ? (
                   <p className="px-3 py-8 text-center text-sm text-ink-2">
-                    No matching projects for &ldquo;{query}&rdquo;.
+                    {t.noMatchPrefix} &ldquo;{query}&rdquo;
                   </p>
                 ) : (
                   <div className="space-y-1">
@@ -251,8 +258,8 @@ export default function CommandPalette({
             </div>
 
             <div className="px-5 py-2.5 bg-surface-1/70 border-t border-rule flex items-center justify-between text-[10px] font-mono-spec uppercase tracking-[0.12em] text-ink-2">
-              <span>SHAWN.REALITY — QUICK INDEX</span>
-              <span>ESC TO CLOSE</span>
+              <span>{t.footerTitle}</span>
+              <span>{t.footerEsc}</span>
             </div>
           </motion.div>
         </div>

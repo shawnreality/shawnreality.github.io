@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Command, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { identity, navLinks } from "@/data";
+import { getPortfolioContent } from "@/data/zh";
 import { useTheme } from "./theme-provider";
+import { useLanguage } from "./language-provider";
 
 interface NavbarProps {
   onOpenCommand: () => void;
@@ -10,6 +11,9 @@ interface NavbarProps {
 
 export default function Navbar({ onOpenCommand }: NavbarProps) {
   const { theme, toggleTheme } = useTheme();
+  const { lang, toggleLanguage } = useLanguage();
+  const { navLinks, identity, copy } = getPortfolioContent(lang);
+
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -18,9 +22,7 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 24);
-      if (y < 260) {
-        setActiveSection("");
-      }
+      if (y < 260) setActiveSection("");
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -28,8 +30,9 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    const sections = navLinks
-      .map((l) => document.getElementById(l.id))
+    const sectionIds = ["work", "archive", "practice", "contact"];
+    const sections = sectionIds
+      .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
 
     if (sections.length === 0) return;
@@ -74,26 +77,23 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
             : "bg-surface-0/80 backdrop-blur-xs border-b border-transparent"
         }`}
       >
-        <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
-          {/* Brand Monogram & Spatial Coordinates */}
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 h-15 flex items-center justify-between gap-4">
+          {/* Minimal Geist Pixel Monogram */}
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="flex items-center gap-3 group"
+            className="flex items-center gap-2.5 group"
           >
-            <span className="inline-flex h-2 w-2 rounded-full bg-signal transition-transform duration-300 group-hover:scale-125" />
-            <span className="font-display text-sm font-semibold tracking-[0.04em] text-ink-0">
+            <span className="inline-flex h-2 w-2 bg-signal" />
+            <span className="font-pixel-square text-[15px] tracking-[0.04em] text-ink-0">
               {identity.monogram}
-            </span>
-            <span className="hidden xl:inline-block text-[11px] font-mono-spec text-ink-2 border-l border-rule pl-3">
-              {identity.location}
             </span>
           </a>
 
-          {/* Primary Navigation */}
+          {/* Quiet Departure Mono Navigation */}
           <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => {
               const isActive = activeSection === link.id;
@@ -102,7 +102,7 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
                   key={link.id}
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.href)}
-                  className={`relative px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                  className={`relative px-3.5 py-1.5 text-[12px] font-mono-spec uppercase tracking-[0.06em] transition-colors ${
                     isActive ? "text-ink-0" : "text-ink-2 hover:text-ink-0"
                   }`}
                 >
@@ -111,7 +111,7 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
                     <motion.span
                       layoutId="nav-active-underline"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute left-3.5 right-3.5 -bottom-0.5 h-[1.5px] bg-signal"
+                      className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] bg-signal"
                     />
                   )}
                 </a>
@@ -119,36 +119,37 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
             })}
           </nav>
 
-          {/* Right Utility Instruments */}
+          {/* Streamlined Right Controls: CV, EN/中, Theme */}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              id="nav-command-trigger"
-              onClick={onOpenCommand}
-              className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-mono-spec text-ink-2 hover:text-ink-0 border border-rule hover:border-rule-strong bg-surface-elevated/70 transition-colors cursor-pointer"
-              aria-label="Open quick navigation palette"
-            >
-              <Command className="h-3 w-3" />
-              <span>Index</span>
-              <kbd className="text-[10px] text-ink-3 border-l border-rule pl-1.5">⌘K</kbd>
-            </button>
-
             <a
               href={identity.cvPath}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-ink-0 border border-rule hover:border-rule-strong bg-surface-elevated/70 hover:bg-surface-1 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 h-8 text-[11px] font-mono-spec uppercase text-ink-1 hover:text-ink-0 border border-rule hover:border-rule-strong transition-colors"
             >
-              CV
-              <ArrowUpRight className="h-3.5 w-3.5 text-signal" />
+              {copy.nav.cvBtn}
+              <ArrowUpRight className="h-3 w-3 text-signal" />
             </a>
+
+            <button
+              type="button"
+              id="nav-lang-toggle"
+              onClick={toggleLanguage}
+              aria-label={copy.nav.switchLangLabel}
+              title={copy.nav.switchLangLabel}
+              className="inline-flex h-8 items-center gap-1 px-2.5 border border-rule hover:border-rule-strong text-[11px] font-mono-spec tracking-[0.05em] transition-colors cursor-pointer"
+            >
+              <span className={lang === "en" ? "text-ink-0" : "text-ink-3"}>EN</span>
+              <span className="text-ink-3">/</span>
+              <span className={lang === "zh" ? "text-signal" : "text-ink-3"}>中</span>
+            </button>
 
             <button
               type="button"
               id="nav-theme-toggle"
               onClick={toggleTheme}
-              aria-label={theme === "light" ? "Switch to dark surface" : "Switch to light surface"}
-              className="inline-flex h-8 w-8 items-center justify-center border border-rule hover:border-rule-strong text-ink-1 hover:text-ink-0 bg-surface-elevated/70 transition-colors cursor-pointer"
+              aria-label={theme === "light" ? copy.nav.switchToDark : copy.nav.switchToLight}
+              className="inline-flex h-8 w-8 items-center justify-center border border-rule hover:border-rule-strong text-ink-1 hover:text-ink-0 transition-colors cursor-pointer"
             >
               {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
             </button>
@@ -158,7 +159,7 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
               id="nav-mobile-toggle"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              className="md:hidden inline-flex h-8 w-8 items-center justify-center border border-rule text-ink-0 bg-surface-elevated/70 cursor-pointer"
+              className="md:hidden inline-flex h-8 w-8 items-center justify-center border border-rule text-ink-0 cursor-pointer"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -166,15 +167,15 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
         </div>
       </header>
 
-      {/* Mobile Full-Width Architectural Menu */}
+      {/* Mobile Menu */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-x-0 top-16 z-30 bg-surface-0 border-b border-rule md:hidden px-5 py-6 shadow-xl"
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 top-15 z-30 bg-surface-0 border-b border-rule md:hidden px-5 py-5 shadow-xl"
           >
             <nav className="flex flex-col divide-y divide-[var(--rule-subtle)]">
               {navLinks.map((link, idx) => (
@@ -182,22 +183,22 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
                   key={link.id}
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.href)}
-                  className="py-3.5 flex items-center justify-between text-base font-display text-ink-0"
+                  className="py-3 flex items-center justify-between text-sm font-mono-spec uppercase text-ink-0"
                 >
                   <span>{link.name}</span>
-                  <span className="font-mono-spec text-xs text-ink-2">0{idx + 1}</span>
+                  <span className="font-pixel-grid text-xs text-signal">0{idx + 1}</span>
                 </a>
               ))}
             </nav>
 
-            <div className="mt-5 pt-4 border-t border-rule flex items-center gap-3">
+            <div className="mt-4 pt-4 border-t border-rule flex items-center gap-2.5">
               <a
                 href={identity.cvPath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-mono-spec uppercase tracking-[0.12em] bg-ink-0 text-[var(--surface-0)]"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-mono-spec uppercase bg-ink-0 text-surface-0"
               >
-                Resume PDF
+                {copy.nav.resumePdf}
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
               <button
@@ -206,9 +207,9 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
                   setMobileOpen(false);
                   onOpenCommand();
                 }}
-                className="px-4 py-2.5 text-xs font-mono-spec uppercase tracking-[0.12em] border border-rule text-ink-1"
+                className="px-3.5 py-2.5 text-xs font-mono-spec uppercase border border-rule text-ink-1"
               >
-                Index
+                ⌘K
               </button>
             </div>
           </motion.div>

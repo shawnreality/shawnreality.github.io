@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/sections/Hero";
 import SelectedWork from "@/components/sections/SelectedWork";
@@ -7,19 +7,27 @@ import Practice from "@/components/sections/Practice";
 import Contact from "@/components/sections/Contact";
 import CaseStudyDrawer from "@/components/CaseStudyDrawer";
 import CommandPalette from "@/components/CommandPalette";
-import { projects, type Project } from "@/data";
+import { type Project } from "@/data";
+import { getLocalizedProjects } from "@/data/zh";
+import { useLanguage } from "@/components/language-provider";
 
 function App() {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const { lang } = useLanguage();
+  const localizedProjects = useMemo(() => getLocalizedProjects(lang), [lang]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
+
+  const selectedProject = useMemo(
+    () => localizedProjects.find((p) => p.id === selectedProjectId) ?? null,
+    [localizedProjects, selectedProjectId]
+  );
 
   // Sync deep-link hash (#project/<id>) so case studies can be shared directly
   useEffect(() => {
     const syncFromHash = () => {
       const match = window.location.hash.match(/^#project\/([a-z0-9-]+)$/i);
       if (match) {
-        const found = projects.find((p) => p.id === match[1]);
-        if (found) setSelectedProject(found);
+        setSelectedProjectId(match[1]);
       }
     };
     syncFromHash();
@@ -40,12 +48,12 @@ function App() {
   }, []);
 
   const handleSelectProject = (project: Project) => {
-    setSelectedProject(project);
+    setSelectedProjectId(project.id);
     window.history.replaceState(null, "", `#project/${project.id}`);
   };
 
   const handleCloseProject = () => {
-    setSelectedProject(null);
+    setSelectedProjectId(null);
     if (window.location.hash.startsWith("#project/")) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
@@ -56,7 +64,7 @@ function App() {
       <Navbar onOpenCommand={() => setCommandOpen(true)} />
 
       <main>
-        <Hero />
+        <Hero onSelectProject={handleSelectProject} />
         <SelectedWork onSelectProject={handleSelectProject} />
         <ProjectArchive onSelectProject={handleSelectProject} />
         <Practice onSelectProject={handleSelectProject} />

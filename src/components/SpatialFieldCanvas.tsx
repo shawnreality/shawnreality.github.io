@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useTheme } from "./theme-provider";
+import { useLanguage } from "./language-provider";
+import { uiCopy } from "@/data/zh";
 
 interface Vec3 {
   x: number;
@@ -37,6 +39,8 @@ export default function SpatialFieldCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { theme } = useTheme();
+  const { lang } = useLanguage();
+  const labels = uiCopy[lang].canvas;
 
   const [telemetry, setTelemetry] = useState({ pitch: 18, yaw: -24, dragging: false });
 
@@ -341,34 +345,35 @@ export default function SpatialFieldCanvas() {
           ctx.lineTo(pt.x, pt.y);
           ctx.stroke();
 
-          // End-effector node
+          // End-effector pixel square node
           ctx.fillStyle = accent ? signalHex : `rgba(${inkRgb}, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, accent ? 3.5 : 2.3, 0, Math.PI * 2);
-          ctx.fill();
+          const sz = accent ? 6 : 4;
+          ctx.fillRect(Math.round(pt.x - sz / 2), Math.round(pt.y - sz / 2), sz, sz);
 
-          // Subtle axis label
-          ctx.font = '500 10px "JetBrains Mono", monospace';
+          // Departure Mono axis label
+          ctx.font = '400 10px "Departure Mono", monospace';
           ctx.fillStyle = accent
             ? signalHex
-            : `rgba(${mutedRgb}, ${Math.max(0.45, alpha).toFixed(3)})`;
-          ctx.fillText(label, pt.x + 7, pt.y + 3);
+            : `rgba(${mutedRgb}, ${Math.max(0.5, alpha).toFixed(3)})`;
+          ctx.fillText(label, Math.round(pt.x + 8), Math.round(pt.y + 3));
           ctx.restore();
         });
 
-        // 5. Focal Origin Calibration Core
+        // 5. Pixel-Calibrated Origin Core
         ctx.save();
         ctx.fillStyle = signalHex;
-        ctx.beginPath();
-        ctx.arc(origin.x, origin.y, 4.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(Math.round(origin.x - 4), Math.round(origin.y - 4), 8, 8);
 
         ctx.strokeStyle = signalHex;
-        ctx.globalAlpha = 0.35;
+        ctx.globalAlpha = 0.4;
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(origin.x, origin.y, 11 + Math.sin(s.time * 2.2) * 1.6, 0, Math.PI * 2);
-        ctx.stroke();
+        const boxR = Math.round(11 + Math.sin(s.time * 2.2) * 1.5);
+        ctx.strokeRect(
+          Math.round(origin.x - boxR),
+          Math.round(origin.y - boxR),
+          boxR * 2,
+          boxR * 2
+        );
         ctx.restore();
 
         // Update telemetry label smoothly every ~10 frames
@@ -458,23 +463,14 @@ export default function SpatialFieldCanvas() {
     >
       <canvas ref={canvasRef} className="block w-full h-full" />
 
-      {/* Top Instrument Specification Strip */}
-      <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between text-[10px] font-mono-spec uppercase tracking-[0.14em] text-ink-2">
-        <span>FIG. 00 — SPATIAL INTENT FIELD</span>
-        <span className="hidden sm:inline">3-DOF KINEMATIC MODEL</span>
-      </div>
-
-      {/* Bottom Calibrated Telemetry & Reset */}
-      <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-[10px] font-mono-spec uppercase tracking-[0.12em] text-ink-2">
-        <div className="pointer-events-none flex items-center gap-3.5">
+      {/* Minimal Calibrated Telemetry */}
+      <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-[10px] font-mono-spec text-ink-2">
+        <div className="pointer-events-none flex items-center gap-3">
           <span>
-            θ <strong className="text-ink-0 font-medium">{telemetry.pitch}°</strong>
+            θ <span className="text-ink-0">{telemetry.pitch}°</span>
           </span>
           <span>
-            φ <strong className="text-ink-0 font-medium">{telemetry.yaw}°</strong>
-          </span>
-          <span className="hidden sm:inline text-ink-3">
-            {telemetry.dragging ? "ORBITING" : "DRAG TO MANIPULATE"}
+            φ <span className="text-ink-0">{telemetry.yaw}°</span>
           </span>
         </div>
 
@@ -485,10 +481,10 @@ export default function SpatialFieldCanvas() {
             handleReset();
           }}
           aria-label="Reset spatial field orientation"
-          className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono-spec uppercase tracking-[0.12em] text-ink-2 hover:text-signal border border-rule hover:border-rule-strong bg-surface-0/80 transition-colors cursor-pointer"
+          title={labels.reset}
+          className="inline-flex h-6 w-6 items-center justify-center text-ink-3 hover:text-signal border border-transparent hover:border-rule transition-colors cursor-pointer"
         >
-          <RotateCcw className="h-2.5 w-2.5" />
-          Reset
+          <RotateCcw className="h-3 w-3" />
         </button>
       </div>
     </div>

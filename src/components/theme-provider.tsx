@@ -15,7 +15,7 @@ type ThemeProviderState = {
 };
 
 const initialState: ThemeProviderState = {
-    theme: "light",
+    theme: "dark",
     setTheme: () => null,
     toggleTheme: () => null,
 };
@@ -24,13 +24,14 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({
     children,
-    defaultTheme = "light",
-    storageKey = "portfolio-theme",
+    defaultTheme = "dark",
+    storageKey = "shawnreality-theme-v2",
     ...props
 }: ThemeProviderProps) {
-    const [theme, setTheme] = useState<Theme>(
-        () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
-    );
+    const [theme, setTheme] = useState<Theme>(() => {
+        const stored = localStorage.getItem(storageKey);
+        return stored === "light" || stored === "dark" ? stored : defaultTheme;
+    });
 
     useEffect(() => {
         const root = window.document.documentElement;
