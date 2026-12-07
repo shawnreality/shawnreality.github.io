@@ -477,6 +477,61 @@ html:lang(zh-CN) .type-body {
   border-color: var(--rule-strong);
 }
 
+/* Precision Swiss Dot Matrix Surface Patterns */
+.dot-matrix-bg {
+  background-image: radial-gradient(
+    circle,
+    var(--rule-strong) 0.9px,
+    transparent 0.9px
+  );
+  background-size: 12px 12px;
+}
+
+.dot-matrix-dense {
+  background-image: radial-gradient(
+    circle,
+    var(--rule-strong) 0.75px,
+    transparent 0.75px
+  );
+  background-size: 6px 6px;
+}
+
+/* Swiss Engineering Grid Overlay (ultra-restrained architectural rules) */
+.swiss-grid-subtle {
+  background-image:
+    linear-gradient(to right, var(--rule-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-subtle) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Corner Registration Crosshair Marker */
+.reg-crosshair {
+  position: relative;
+}
+
+.reg-crosshair::before,
+.reg-crosshair::after {
+  content: "+";
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--ink-3);
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+}
+
+.reg-crosshair::before {
+  top: -5px;
+  left: -4px;
+}
+
+.reg-crosshair::after {
+  bottom: -5px;
+  right: -4px;
+}
+
 .instrument-frame {
   position: relative;
   border: 1px solid var(--rule-subtle);

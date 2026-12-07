@@ -34,8 +34,8 @@ export function LanguageProvider({
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.title =
       lang === "zh"
-        ? "SHAWN.REALITY — Shawn Gao | 人机交互、空间计算与具身智能"
-        : "SHAWN.REALITY — Shawn Gao | HCI, Spatial Systems & Physical AI";
+        ? "Portfolio - Shawn Gao | 人机交互、空间计算与具身智能"
+        : "Portfolio - Shawn Gao | HCI, Spatial Systems & Physical AI";
   }, [lang]);
 
   const value: LanguageProviderState = {

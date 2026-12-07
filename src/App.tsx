@@ -64,7 +64,10 @@ function App() {
       <Navbar onOpenCommand={() => setCommandOpen(true)} />
 
       <main>
-        <Hero onSelectProject={handleSelectProject} />
+        <Hero
+          onSelectProject={handleSelectProject}
+          onOpenCommand={() => setCommandOpen(true)}
+        />
         <SelectedWork onSelectProject={handleSelectProject} />
         <ProjectArchive onSelectProject={handleSelectProject} />
         <Practice onSelectProject={handleSelectProject} />

@@ -65,6 +65,9 @@ export interface EducationEntry {
   degree: string;
   institution: string;
   detail: string;
+  logo?: string;
+  logoDark?: string;
+  logoAlt?: string;
 }
 
 export interface CapabilityPillar {
@@ -542,12 +545,17 @@ export const educationEntries: EducationEntry[] = [
     degree: "Master of Digital Media (MDM)",
     institution: "Centre for Digital Media — UBC · SFU · ECUAD · BCIT",
     detail: "Interdisciplinary graduate program uniting computer science, interactive design, and industry product delivery.",
+    logo: "/assets/ubc-crest-blue.png",
+    logoDark: "/assets/ubc-crest-white.png",
+    logoAlt: "The University of British Columbia crest",
   },
   {
     period: "Sept. 2018 – Jul. 2022",
     degree: "B.Eng. Computer Science and Engineering",
     institution: "Hefei University of Technology",
     detail: "Foundation in software architecture, algorithms, computer vision, and embedded HCI systems.",
+    logo: "/assets/hfut-emblem.svg",
+    logoAlt: "Hefei University of Technology emblem",
   },
 ];
 

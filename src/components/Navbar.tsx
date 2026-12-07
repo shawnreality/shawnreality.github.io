@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
 import { getPortfolioContent } from "@/data/zh";
 import { useTheme } from "./theme-provider";
 import { useLanguage } from "./language-provider";
@@ -9,24 +15,48 @@ interface NavbarProps {
   onOpenCommand: () => void;
 }
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 export default function Navbar({ onOpenCommand }: NavbarProps) {
   const { theme, toggleTheme } = useTheme();
   const { lang, toggleLanguage } = useLanguage();
   const { navLinks, identity, copy } = getPortfolioContent(lang);
+  const prefersReducedMotion = useReducedMotion();
 
-  const [scrolled, setScrolled] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Calibrated page-reading progress hairline along the Navbar bottom edge
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setScrolled(y > 24);
-      if (y < 260) setActiveSection("");
+      const heroEl = document.getElementById("top");
+      const heroHeight = heroEl ? heroEl.offsetHeight : window.innerHeight;
+      const threshold = Math.max(260, heroHeight * 0.58);
+      const pastHero = y >= threshold;
+
+      setVisible(pastHero);
+      if (!pastHero) {
+        setActiveSection("");
+        setMobileOpen(false);
+      }
     };
+
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -39,15 +69,17 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (window.scrollY < 260) {
+        const heroEl = document.getElementById("top");
+        const threshold = heroEl ? heroEl.offsetHeight * 0.52 : 340;
+        if (window.scrollY < threshold) {
           setActiveSection("");
           return;
         }
-        const visible = entries
+        const visibleEntries = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id);
+        if (visibleEntries[0]?.target.id) {
+          setActiveSection(visibleEntries[0].target.id);
         }
       },
       { rootMargin: "-20% 0px -55% 0px", threshold: [0.05, 0.25, 0.5] }
@@ -63,68 +95,92 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
     const id = href.replace("#", "");
     const el = document.getElementById(id);
     if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 76;
+      const top = el.getBoundingClientRect().top + window.scrollY - 68;
       window.scrollTo({ top, behavior: "smooth" });
     }
   };
 
   return (
     <>
-      <header
-        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? "bg-surface-0/95 backdrop-blur-md border-b border-rule"
-            : "bg-surface-0/80 backdrop-blur-xs border-b border-transparent"
+      <motion.header
+        initial={false}
+        animate={
+          visible
+            ? { y: 0, opacity: 1 }
+            : { y: prefersReducedMotion ? 0 : -16, opacity: 0 }
+        }
+        transition={{ duration: 0.3, ease: EASE }}
+        aria-hidden={!visible}
+        className={`fixed top-0 inset-x-0 z-40 bg-surface-0/94 backdrop-blur-md border-b border-rule ${
+          visible ? "pointer-events-auto" : "pointer-events-none"
         }`}
       >
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 h-15 flex items-center justify-between gap-4">
-          {/* Minimal Geist Pixel Monogram */}
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="flex items-center gap-2.5 group"
-          >
-            <span className="inline-flex h-2 w-2 bg-signal" />
-            <span className="font-pixel-square text-[15px] tracking-[0.04em] text-ink-0">
-              {identity.monogram}
-            </span>
-          </a>
+          <div className="flex items-center gap-5">
+            {/* Return-to-CLI Monogram Anchor */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              tabIndex={visible ? 0 : -1}
+              aria-label="Return to full-page CLI hero"
+              className="group inline-flex items-center gap-2 text-[11px] font-mono-spec text-ink-1 hover:text-ink-0 transition-colors cursor-pointer shrink-0"
+            >
+              <span className="h-2 w-2 bg-signal inline-block transition-transform duration-200 group-hover:scale-110" />
+              <span className="tracking-[0.06em]">{identity.monogram}</span>
+              <span className="hidden xl:inline text-ink-3">~/</span>
+            </button>
 
-          {/* Quiet Departure Mono Navigation */}
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => {
-              const isActive = activeSection === link.id;
-              return (
-                <a
-                  key={link.id}
-                  href={link.href}
-                  onClick={(e) => handleNavClick(e, link.href)}
-                  className={`relative px-3.5 py-1.5 text-[12px] font-mono-spec uppercase tracking-[0.06em] transition-colors ${
-                    isActive ? "text-ink-0" : "text-ink-2 hover:text-ink-0"
-                  }`}
-                >
-                  {link.name}
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-active-underline"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] bg-signal"
-                    />
-                  )}
-                </a>
-              );
-            })}
-          </nav>
+            {/* Quiet Departure Mono Navigation */}
+            <nav
+              aria-label="Primary"
+              className="hidden md:flex items-center gap-1 pl-4 border-l border-rule"
+            >
+              {navLinks.map((link) => {
+                const isActive = activeSection === link.id;
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    tabIndex={visible ? 0 : -1}
+                    onClick={(e) => handleNavClick(e, link.href)}
+                    className={`relative px-3 py-1.5 text-[12px] font-mono-spec uppercase tracking-[0.06em] transition-colors ${
+                      isActive ? "text-ink-0" : "text-ink-2 hover:text-ink-0"
+                    }`}
+                  >
+                    {link.name}
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-active-underline"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        className="absolute left-3 right-3 -bottom-0.5 h-[2px] bg-signal"
+                      />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
 
-          {/* Streamlined Right Controls: CV, EN/中, Theme */}
-          <div className="flex items-center gap-2">
+          {/* Streamlined Right Controls: ⌘K, CV, EN/中, Theme */}
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              tabIndex={visible ? 0 : -1}
+              aria-label="Open quick index"
+              className="hidden lg:inline-flex h-8 items-center gap-1.5 px-2.5 border border-rule hover:border-rule-strong text-[11px] font-mono-spec text-ink-2 hover:text-ink-0 transition-colors cursor-pointer"
+            >
+              <span>⌘K</span>
+            </button>
+
             <a
               href={identity.cvPath}
               target="_blank"
               rel="noopener noreferrer"
+              tabIndex={visible ? 0 : -1}
               className="hidden sm:inline-flex items-center gap-1 px-2.5 h-8 text-[11px] font-mono-spec uppercase text-ink-1 hover:text-ink-0 border border-rule hover:border-rule-strong transition-colors"
             >
               {copy.nav.cvBtn}
@@ -134,6 +190,7 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
             <button
               type="button"
               id="nav-lang-toggle"
+              tabIndex={visible ? 0 : -1}
               onClick={toggleLanguage}
               aria-label={copy.nav.switchLangLabel}
               title={copy.nav.switchLangLabel}
@@ -147,16 +204,24 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
             <button
               type="button"
               id="nav-theme-toggle"
+              tabIndex={visible ? 0 : -1}
               onClick={toggleTheme}
-              aria-label={theme === "light" ? copy.nav.switchToDark : copy.nav.switchToLight}
+              aria-label={
+                theme === "light" ? copy.nav.switchToDark : copy.nav.switchToLight
+              }
               className="inline-flex h-8 w-8 items-center justify-center border border-rule hover:border-rule-strong text-ink-1 hover:text-ink-0 transition-colors cursor-pointer"
             >
-              {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              {theme === "light" ? (
+                <Moon className="h-3.5 w-3.5" />
+              ) : (
+                <Sun className="h-3.5 w-3.5" />
+              )}
             </button>
 
             <button
               type="button"
               id="nav-mobile-toggle"
+              tabIndex={visible ? 0 : -1}
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               className="md:hidden inline-flex h-8 w-8 items-center justify-center border border-rule text-ink-0 cursor-pointer"
@@ -165,11 +230,17 @@ export default function Navbar({ onOpenCommand }: NavbarProps) {
             </button>
           </div>
         </div>
-      </header>
+
+        {/* Calibrated Reading Progress Hairline */}
+        <motion.div
+          style={{ scaleX: smoothProgress }}
+          className="h-[1.5px] w-full bg-signal origin-left"
+        />
+      </motion.header>
 
       {/* Mobile Menu */}
       <AnimatePresence>
-        {mobileOpen && (
+        {visible && mobileOpen && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}

@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowUp, ArrowUpRight, Check, Copy, FileText, Github, Linkedin, Send } from "lucide-react";
 import { getPortfolioContent } from "@/data/zh";
 import { useLanguage } from "@/components/language-provider";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function Contact() {
   const { lang } = useLanguage();
@@ -41,7 +44,13 @@ export default function Contact() {
   return (
     <section id="contact" className="pt-20 sm:pt-24 pb-10">
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16 border-b border-rule">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.55, ease: EASE }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16 border-b border-rule"
+        >
           <div className="lg:col-span-6 flex flex-col justify-between gap-8">
             <div>
               <div className="flex items-baseline gap-4 mb-4">
@@ -185,21 +194,23 @@ export default function Contact() {
               </button>
             </form>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Quiet Colophon Footer */}
-        <footer className="pt-7 flex items-center justify-between gap-4 text-[11px] font-mono-spec text-ink-2">
-          <span>
-            {identity.monogram} · © {new Date().getFullYear()} {identity.name}
+        <footer className="pt-7 flex flex-wrap items-center justify-between gap-4 text-[11px] font-mono-spec text-ink-2">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-1.5 w-1.5 bg-signal inline-block" />
+            <span>
+              {identity.monogram} · © {new Date().getFullYear()} {identity.name}
+            </span>
           </span>
 
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="inline-flex items-center gap-1.5 text-ink-2 hover:text-signal transition-colors cursor-pointer"
+            className="group inline-flex items-center gap-1.5 text-ink-2 hover:text-signal transition-colors cursor-pointer"
           >
             <span>{t.returnTop}</span>
-            <ArrowUp className="h-3.5 w-3.5" />
+            <ArrowUp className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" />
           </button>
         </footer>
       </div>

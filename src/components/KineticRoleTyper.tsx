@@ -6,18 +6,24 @@ interface KineticRoleTyperProps {
   deletingSpeed?: number;
   pauseMs?: number;
   className?: string;
+  onRoleChange?: (index: number) => void;
 }
 
 export default function KineticRoleTyper({
   roles,
-  typingSpeed = 56,
-  deletingSpeed = 30,
-  pauseMs = 1900,
+  typingSpeed = 54,
+  deletingSpeed = 28,
+  pauseMs = 3400,
   className = "",
+  onRoleChange,
 }: KineticRoleTyperProps) {
   const [roleIdx, setRoleIdx] = useState(0);
   const [displayed, setDisplayed] = useState(roles[0] ?? "");
   const [phase, setPhase] = useState<"holding" | "deleting" | "typing">("holding");
+
+  useEffect(() => {
+    onRoleChange?.(roleIdx);
+  }, [roleIdx, onRoleChange]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

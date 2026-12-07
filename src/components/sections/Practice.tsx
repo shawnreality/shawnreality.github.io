@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { type Project } from "@/data";
 import { getPortfolioContent } from "@/data/zh";
 import { useLanguage } from "@/components/language-provider";
+import { useTheme } from "@/components/theme-provider";
 
 interface PracticeProps {
   onSelectProject: (project: Project) => void;
@@ -13,6 +14,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function Practice({ onSelectProject }: PracticeProps) {
   const { lang } = useLanguage();
+  const { theme } = useTheme();
   const {
     identity,
     projects,
@@ -33,16 +35,41 @@ export default function Practice({ onSelectProject }: PracticeProps) {
   return (
     <section id="practice" className="py-20 sm:py-28 border-b border-rule">
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12">
-        {/* Clean Section Header */}
-        <div className="pb-10 sm:pb-12 border-b border-rule flex items-baseline gap-4">
-          <span className="font-pixel-grid text-xl text-signal">03</span>
-          <h2 className="type-section text-3xl sm:text-4xl text-ink-0">
-            {copy.practice.sectionLabel}
-          </h2>
-        </div>
+        {/* Clean Section Header with Animated Swiss Hairline */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.48, ease: EASE }}
+          className="relative pb-10 sm:pb-12 flex flex-wrap items-baseline justify-between gap-4"
+        >
+          <div className="flex items-baseline gap-4">
+            <span className="font-pixel-grid text-xl text-signal">03</span>
+            <h2 className="type-section text-3xl sm:text-4xl text-ink-0">
+              {copy.practice.sectionLabel}
+            </h2>
+          </div>
+          <span className="hidden sm:inline font-mono-spec text-[10px] text-ink-3 uppercase tracking-[0.12em]">
+            SEC.03 // PRACTICE &amp; RECORD
+          </span>
+          <motion.span
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: EASE }}
+            aria-hidden="true"
+            className="absolute left-0 right-0 bottom-0 h-[1px] bg-[var(--rule-subtle)] origin-left"
+          />
+        </motion.div>
 
         {/* Bio + Clean Portrait */}
-        <div className="py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start border-b border-rule">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.55, ease: EASE }}
+          className="py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start border-b border-rule"
+        >
           <div className="lg:col-span-4">
             <div className="instrument-frame p-2.5 bg-surface-elevated">
               <div className="aspect-square overflow-hidden bg-surface-2">
@@ -63,21 +90,34 @@ export default function Practice({ onSelectProject }: PracticeProps) {
               ))}
             </div>
 
-            <div className="pt-6 border-t border-rule grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="pt-6 border-t border-rule grid grid-cols-1 sm:grid-cols-2 gap-6">
               {educationEntries.map((edu) => (
-                <div key={edu.degree} className="space-y-1">
-                  <span className="block text-[11px] font-mono-spec text-signal">
-                    {edu.period}
-                  </span>
-                  <h3 className="type-project text-base text-ink-0">
-                    {edu.degree}
-                  </h3>
-                  <p className="text-xs text-ink-2">{edu.institution}</p>
+                <div key={edu.degree} className="flex items-center gap-3.5">
+                  {edu.logo ? (
+                    <img
+                      src={theme === "dark" ? edu.logoDark ?? edu.logo : edu.logo}
+                      alt={edu.logoAlt ?? edu.institution}
+                      loading="lazy"
+                      decoding="async"
+                      width={48}
+                      height={48}
+                      className="size-12 shrink-0 object-contain"
+                    />
+                  ) : null}
+                  <div className="min-w-0 space-y-1">
+                    <span className="block text-[11px] font-mono-spec text-signal">
+                      {edu.period}
+                    </span>
+                    <h3 className="type-project text-base text-ink-0">
+                      {edu.degree}
+                    </h3>
+                    <p className="text-xs text-ink-2">{edu.institution}</p>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Industry & Teaching Chronology */}
         <div className="py-12 sm:py-16 border-b border-rule">
@@ -193,21 +233,39 @@ export default function Practice({ onSelectProject }: PracticeProps) {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActivePillarId(pillar.id)}
-                    className={`w-full text-left px-4 py-3.5 border transition-colors cursor-pointer flex items-center gap-3.5 ${
+                    className={`relative w-full text-left px-4 py-3.5 border transition-colors cursor-pointer flex items-center justify-between gap-3.5 ${
                       active
                         ? "bg-surface-elevated border-signal"
                         : "bg-surface-1/40 border-rule hover:border-rule-strong"
                     }`}
                   >
+                    {active && (
+                      <motion.span
+                        layoutId="pillar-active-bar"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        aria-hidden="true"
+                        className="absolute left-0 top-0 bottom-0 w-[3px] bg-signal"
+                      />
+                    )}
+                    <span className="flex items-center gap-3.5 min-w-0">
+                      <span
+                        className={`font-pixel-grid text-base ${
+                          active ? "text-signal" : "text-ink-2"
+                        }`}
+                      >
+                        {pillar.index}
+                      </span>
+                      <span className="font-display font-medium text-[15px] tracking-[-0.015em] text-ink-0 truncate">
+                        {pillar.title}
+                      </span>
+                    </span>
                     <span
-                      className={`font-pixel-grid text-base ${
-                        active ? "text-signal" : "text-ink-2"
+                      aria-hidden="true"
+                      className={`font-mono-spec text-[9px] tracking-[0.18em] shrink-0 ${
+                        active ? "text-signal" : "text-ink-3"
                       }`}
                     >
-                      {pillar.index}
-                    </span>
-                    <span className="font-display font-medium text-[15px] tracking-[-0.015em] text-ink-0">
-                      {pillar.title}
+                      {active ? "●●●" : "○○○"}
                     </span>
                   </button>
                 );

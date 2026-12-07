@@ -33,7 +33,12 @@ function MediaPlate({
       className="exhibition-plate overflow-hidden group"
     >
       <div className="px-3.5 py-2 border-b border-rule bg-surface-elevated flex items-center justify-between text-[10px] font-mono-spec text-ink-2">
-        <span className="font-pixel-grid text-sm text-signal leading-none">{project.index}</span>
+        <div className="flex items-center gap-2.5">
+          <span className="font-pixel-grid text-sm text-signal leading-none">{project.index}</span>
+          <span className="hidden sm:inline text-ink-3 tracking-[0.12em]">
+            FIG.{project.index}
+          </span>
+        </div>
         {(project.video || project.youtubeId) && (
           <span className="inline-flex items-center gap-1.5 text-ink-2">
             <Play className="h-2.5 w-2.5 fill-current text-signal" />
@@ -140,18 +145,37 @@ export default function SelectedWork({ onSelectProject }: SelectedWorkProps) {
   return (
     <section id="work" className="py-20 sm:py-28 border-b border-rule">
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12">
-        {/* Clean Minimal Section Header */}
-        <div className="pb-10 sm:pb-12 border-b border-rule flex flex-wrap items-baseline justify-between gap-4">
+        {/* Clean Minimal Section Header with Animated Swiss Hairline */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.48, ease: EASE }}
+          className="relative pb-10 sm:pb-12 flex flex-wrap items-baseline justify-between gap-4"
+        >
           <div className="flex items-baseline gap-4">
             <span className="font-pixel-grid text-xl text-signal">01</span>
             <h2 className="type-section text-3xl sm:text-4xl text-ink-0">
               {copy.work.sectionLabel}
             </h2>
           </div>
-          <span className="font-mono-spec text-[11px] text-ink-2">
-            {String(featuredProjects.length).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
-          </span>
-        </div>
+          <div className="flex items-center gap-3 font-mono-spec text-[11px] text-ink-2">
+            <span className="hidden sm:inline text-[10px] text-ink-3 uppercase tracking-[0.12em]">
+              SEC.01 // EXHIBITION
+            </span>
+            <span>
+              {String(featuredProjects.length).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
+            </span>
+          </div>
+          <motion.span
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: EASE }}
+            aria-hidden="true"
+            className="absolute left-0 right-0 bottom-0 h-[1px] bg-[var(--rule-subtle)] origin-left"
+          />
+        </motion.div>
 
         {/* Flagship Spreads */}
         <div className="divide-y divide-[var(--rule-subtle)]">
@@ -224,7 +248,7 @@ export default function SelectedWork({ onSelectProject }: SelectedWorkProps) {
                       {project.stack.slice(0, 4).map((tech) => (
                         <span
                           key={tech}
-                          className="px-2 py-0.5 text-[11px] font-mono-spec text-ink-2 bg-surface-1 border border-rule"
+                          className="px-2 py-0.5 text-[11px] font-mono-spec text-ink-2 bg-surface-1 border border-rule hover:border-rule-strong hover:text-ink-0 transition-colors"
                         >
                           {tech}
                         </span>
