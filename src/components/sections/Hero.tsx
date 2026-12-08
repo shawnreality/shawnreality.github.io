@@ -108,7 +108,6 @@ export default function Hero({ onSelectProject, onOpenCommand }: HeroProps) {
   const stageY = useTransform(scrollYProgress, [0, 1], [0, 36]);
   const stageScale = useTransform(scrollYProgress, [0, 1], [1, 0.986]);
   const stageOpacity = useTransform(scrollYProgress, [0, 0.85, 1], [1, 0.74, 0.42]);
-  const bridgeProgress = useTransform(scrollYProgress, [0, 0.7], [0.18, 1]);
 
   // Reset output scroll to top on fresh command output
   useEffect(() => {
@@ -563,7 +562,7 @@ export default function Hero({ onSelectProject, onOpenCommand }: HeroProps) {
             ? undefined
             : { y: stageY, scale: stageScale, opacity: stageOpacity }
         }
-        className="min-h-[100svh] flex flex-col justify-between will-change-transform"
+        className="min-h-[100svh] flex flex-col will-change-transform"
       >
         {/* BAND A — Whisper-Quiet Integrated CLI Top Rail */}
         <div className="w-full border-b border-rule bg-surface-0/95">
@@ -1027,59 +1026,7 @@ export default function Hero({ onSelectProject, onOpenCommand }: HeroProps) {
             </motion.div>
           </div>
         </div>
-
-        {/* BAND C — Minimal Bottom Datum & Scroll Handoff Bar */}
-        <div className="w-full border-t border-rule bg-surface-0/95">
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-11 flex items-center justify-between gap-4 text-[10px] font-mono-spec text-ink-2">
-            <span className="hidden sm:inline-flex items-center gap-2 text-ink-3 tracking-[0.08em]">
-              <span className="h-1.5 w-1.5 bg-terminal-ok inline-block" aria-hidden="true" />
-              <span>{identity.location}</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => scrollToSection("work")}
-              className="mx-auto sm:mx-0 group inline-flex items-center gap-2 text-ink-2 hover:text-signal uppercase tracking-[0.14em] transition-colors cursor-pointer"
-            >
-              <span>{copy.hero.scrollCue}</span>
-              <motion.span
-                animate={prefersReducedMotion ? undefined : { y: [0, 3, 0] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                className="inline-flex"
-              >
-                <ArrowDown className="h-3 w-3 text-signal" />
-              </motion.span>
-            </button>
-
-            <span className="hidden md:inline text-ink-3 tracking-[0.08em]">
-              {identity.coordinates}
-            </span>
-          </div>
-        </div>
       </motion.div>
-
-      {/* Scroll Handoff Architectural Datum Bridge (CLI -> Editorial Exhibition) */}
-      <div className="relative w-full border-t border-rule bg-surface-1/45 dot-matrix-fine overflow-hidden">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 py-2.5 flex items-center justify-between gap-4 text-[10px] font-mono-spec text-ink-3 uppercase tracking-[0.12em]">
-          <div className="flex items-center gap-2.5">
-            <span className="font-pixel-grid text-xs text-signal">00</span>
-            <span>──▶</span>
-            <span className="font-pixel-grid text-xs text-ink-0">01</span>
-            <span className="hidden sm:inline text-ink-2 ml-2">
-              {copy.hero.transitionBridge}
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden md:inline">10 WORKS · 2022–2025</span>
-            <div className="w-20 sm:w-28 h-[2px] bg-[var(--rule-subtle)] overflow-hidden">
-              <motion.div
-                style={prefersReducedMotion ? undefined : { scaleX: bridgeProgress }}
-                className="h-full bg-signal origin-left"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
   );
 }
