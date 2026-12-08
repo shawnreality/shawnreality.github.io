@@ -644,11 +644,10 @@ export default function Hero({ onSelectProject, onOpenCommand }: HeroProps) {
           </div>
         </div>
 
-        {/* BAND B — Spacious Full-Page Swiss 12-Column Integrated CLI Stage */}
-        <div className="flex-1 w-full flex">
-          <div className="max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-[var(--rule-subtle)]">
-            {/* LEFT 7 COLUMNS — Calm Editorial Monument + Progressively Disclosed CLI */}
-            <div className="lg:col-span-7 px-5 sm:px-10 lg:px-14 xl:px-16 py-10 sm:py-14 lg:py-16 flex flex-col justify-center">
+        {/* Intro and interactive model */}
+        <div className="flex-1 w-full flex items-center">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center">
+            <div className="px-5 sm:px-10 lg:pl-12 lg:pr-6 xl:pl-16 xl:pr-10 py-10 sm:py-14 lg:py-16 flex flex-col justify-center">
               <div className="max-w-[600px] w-full">
                 {/* 1. Minimal Typographic Identity Anchor */}
                 <motion.div
@@ -665,7 +664,7 @@ export default function Hero({ onSelectProject, onOpenCommand }: HeroProps) {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.48, delay: 0.05, ease: EASE }}
-                  className="type-hero text-[clamp(3.3rem,6.8vw,6rem)] text-ink-0"
+                  className="type-hero text-[clamp(3.3rem,6.8vw,6rem)] lg:text-[clamp(3.3rem,5.6vw,6rem)] text-ink-0"
                 >
                   {identity.name}
                   <span className="font-pixel-square text-signal">.</span>
@@ -1004,12 +1003,11 @@ export default function Hero({ onSelectProject, onOpenCommand }: HeroProps) {
               </div>
             </div>
 
-            {/* RIGHT 5 COLUMNS — Full-Height Computational ASCII × Dot Matrix Instrument */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.16, ease: EASE }}
-              className="lg:col-span-5 p-5 sm:p-8 lg:p-9 flex flex-col border-t lg:border-t-0 border-rule bg-surface-1/20"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.55, delay: 0.14, ease: EASE }}
+              className="min-w-0 px-4 sm:px-8 lg:px-0 py-4 lg:pt-5 lg:pb-8 flex flex-col min-h-[420px] sm:min-h-[480px] lg:min-h-[max(36rem,calc(100svh-6rem))]"
             >
               <SpatialFieldCanvas
                 sculpture={activeSculpture}

@@ -76,6 +76,7 @@ export default function SpatialFieldCanvas({
 }: SpatialFieldCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const requestStillFrame = useRef<(() => void) | null>(null);
   const { theme } = useTheme();
   const { lang } = useLanguage();
   const labels = uiCopy[lang].canvas;
@@ -165,6 +166,7 @@ export default function SpatialFieldCanvas({
           s.pitch = initial.defaultPitch;
           s.yaw = initial.defaultYaw;
           s.pulseProgress = 0;
+          requestStillFrame.current?.();
         }
       })
       .catch(() => {
@@ -192,12 +194,14 @@ export default function SpatialFieldCanvas({
       const next = clouds[sculpture];
       s.basePitch = next.defaultPitch;
       s.baseYaw = next.defaultYaw;
+      requestStillFrame.current?.();
     }
   }, [sculpture]);
 
   useEffect(() => {
     stateRef.current.mode = activeMode;
     stateRef.current.pulseProgress = 0;
+    requestStillFrame.current?.();
   }, [activeMode]);
 
   useEffect(() => {
@@ -239,6 +243,7 @@ export default function SpatialFieldCanvas({
     s.velPitch = 0;
     s.velYaw = 0;
     s.pulseProgress = 0;
+    requestStillFrame.current?.();
     onResumeAutoSync?.();
   };
 
@@ -251,6 +256,8 @@ export default function SpatialFieldCanvas({
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wideViewport = window.matchMedia("(min-width: 64rem)");
+    let wideScale = stateRef.current.targetId === "xr" ? 0.73 : 0.48;
     let rafId = 0;
     let width = 0;
     let height = 0;
@@ -261,6 +268,7 @@ export default function SpatialFieldCanvas({
     let zBuf = new Float32Array(1);
     let lumBuf = new Float32Array(1);
     let kindBuf = new Uint8Array(1);
+    let projectedPoints = new Float32Array(0);
 
     let lastW = 0;
     let lastH = 0;
@@ -296,7 +304,10 @@ export default function SpatialFieldCanvas({
     resize();
     const ro = new ResizeObserver(() => {
       window.cancelAnimationFrame(resizeRaf);
-      resizeRaf = window.requestAnimationFrame(resize);
+      resizeRaf = window.requestAnimationFrame(() => {
+        resize();
+        requestStillFrame.current?.();
+      });
     });
     ro.observe(container);
 
@@ -312,25 +323,14 @@ export default function SpatialFieldCanvas({
     const inkRgb = isDark ? "242, 239, 233" : "18, 18, 17";
     const mutedRgb = isDark ? "135, 131, 122" : "114, 111, 103";
     const signalRgb = isDark ? "234, 92, 54" : "217, 70, 31";
-    const signalHex = isDark ? "#EA5C36" : "#D9461F";
-
-    const project = (p: Vec3, scale: number, cx: number, cy: number) => {
-      const fov = 4.2;
-      const depth = fov / (fov - p.z * 0.65);
-      return {
-        x: cx + p.x * scale * depth,
-        y: cy - p.y * scale * depth,
-        depth,
-        z: p.z,
-      };
-    };
 
     const render = () => {
+      rafId = 0;
       const s = stateRef.current;
       const mb = morphBufRef.current;
       const clouds = cloudsRef.current;
 
-      if (s.inView || s.frameCount === 0) {
+      if (reducedMotion || s.inView || s.frameCount === 0) {
         if (!reducedMotion) {
           s.time += 0.012;
           if (s.pulseProgress < 1.5) {
@@ -377,16 +377,24 @@ export default function SpatialFieldCanvas({
           }
         } else {
           s.morphProgress = 1;
+          s.pulseProgress = 1.5;
+          s.yaw = s.baseYaw + s.userDragYawOffset;
+          s.pitch = Math.max(-1.15, Math.min(1.15, s.basePitch + s.userDragPitchOffset));
         }
 
         ctx.clearRect(0, 0, width, height);
 
         const offsetX = (width - cols * cellSize) * 0.5;
         const offsetY = (height - rows * cellSize) * 0.5;
+        // The wide headset needs more zoom than the taller hand and humanoid.
+        const targetScale = s.targetId === "xr" ? 0.73 : 0.48;
+        wideScale += (targetScale - wideScale) * (reducedMotion ? 1 : 0.075);
+        const preferredScale = wideViewport.matches
+          ? Math.min(width * 0.74, height * wideScale)
+          : Math.min(width, height) * 0.375;
         const cx = width * 0.5;
-        const cy = height * 0.51;
-        const scale = Math.min(width, height) * 0.43;
-        const maxRadius = Math.hypot(width * 0.5, height * 0.5);
+        const cy = height * 0.5;
+        const fieldFadeRadius = Math.min(width, height) * 0.47;
 
         zBuf.fill(-999);
         lumBuf.fill(0);
@@ -402,7 +410,7 @@ export default function SpatialFieldCanvas({
             ? Math.max(-0.2, Math.min(0.2, s.globalPointerY * 0.16))
             : 0;
 
-        // 1. Rasterize Real CAD Point Cloud into Computational Cell Z-Buffer
+        // 1. Project the CAD points and rasterize them into the cell Z-buffer.
         const targetCloud = clouds?.[s.targetId];
         if (targetCloud && mb.initialized) {
           const N = targetCloud.count;
@@ -411,6 +419,13 @@ export default function SpatialFieldCanvas({
           const tKind = targetCloud.kind;
           const tPart = targetCloud.part;
           const mp = s.morphProgress;
+          const pointStride = 6;
+          const fov = 4.2;
+          if (projectedPoints.length !== N * pointStride) {
+            projectedPoints = new Float32Array(N * pointStride);
+          }
+          let maxX = 0;
+          let maxY = 0;
 
           for (let i = 0; i < N; i++) {
             const o = i * 3;
@@ -505,24 +520,47 @@ export default function SpatialFieldCanvas({
             }
 
             const rot = rotatePoint({ x: lx, y: ly, z: lz }, s.pitch, s.yaw, 0);
-            const pt = project(rot, scale, cx, cy);
+            const depth = fov / (fov - rot.z * 0.65);
+            const x = rot.x * depth;
+            const y = rot.y * depth;
+            const p = i * pointStride;
+            projectedPoints[p] = x;
+            projectedPoints[p + 1] = y;
+            projectedPoints[p + 2] = rot.z;
+            projectedPoints[p + 3] = lnx;
+            projectedPoints[p + 4] = lny;
+            projectedPoints[p + 5] = lnz;
+            maxX = Math.max(maxX, Math.abs(x));
+            maxY = Math.max(maxY, Math.abs(y));
+          }
 
-            const col = Math.floor((pt.x - offsetX) / cellSize);
-            const row = Math.floor((pt.y - offsetY) / cellSize);
+          // Fit the current pose and leave room for the outermost dots or glyphs.
+          const margin = cellSize * 2;
+          const scale = Math.min(preferredScale, (cx - margin) / maxX, (cy - margin) / maxY);
+          for (let i = 0; i < N; i++) {
+            const p = i * pointStride;
+            const z = projectedPoints[p + 2];
+            const col = Math.floor((cx + projectedPoints[p] * scale - offsetX) / cellSize);
+            const row = Math.floor((cy - projectedPoints[p + 1] * scale - offsetY) / cellSize);
 
             if (col >= 0 && col < cols && row >= 0 && row < rows) {
               const idx = row * cols + col;
-              if (rot.z > zBuf[idx]) {
-                const rotN = rotatePoint({ x: lnx, y: lny, z: lnz }, s.pitch, s.yaw, 0);
+              if (z > zBuf[idx]) {
+                const rotN = rotatePoint(
+                  { x: projectedPoints[p + 3], y: projectedPoints[p + 4], z: projectedPoints[p + 5] },
+                  s.pitch,
+                  s.yaw,
+                  0
+                );
                 const diffuse = Math.max(
                   0,
                   rotN.x * LIGHT_DIR.x + rotN.y * LIGHT_DIR.y + rotN.z * LIGHT_DIR.z
                 );
                 const rim = Math.pow(1 - Math.abs(rotN.z), 2) * 0.42;
-                const depthWeight = Math.max(0.38, Math.min(1, (rot.z + 1.15) / 1.9));
+                const depthWeight = Math.max(0.38, Math.min(1, (z + 1.15) / 1.9));
                 const lum = Math.min(1, (0.3 + diffuse * 0.78 + rim) * depthWeight);
 
-                zBuf[idx] = rot.z;
+                zBuf[idx] = z;
                 lumBuf[idx] = lum;
                 kindBuf[idx] = tKind[i];
               }
@@ -530,34 +568,9 @@ export default function SpatialFieldCanvas({
           }
         }
 
-        // 2. Subtle Architectural Reticle Circle & Cardinal Calibration Ticks
-        ctx.save();
-        const reticleR = scale * 1.15;
-        ctx.strokeStyle = `rgba(${mutedRgb}, 0.12)`;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 6]);
-        ctx.beginPath();
-        ctx.arc(cx, cy, reticleR, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        for (let i = 0; i < 24; i++) {
-          const ang = (i / 24) * Math.PI * 2;
-          const isMajor = i % 6 === 0;
-          const rIn = reticleR - (isMajor ? 7 : 3);
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
-          ctx.lineTo(cx + Math.cos(ang) * reticleR, cy + Math.sin(ang) * reticleR);
-          ctx.strokeStyle = isMajor
-            ? `rgba(${inkRgb}, 0.25)`
-            : `rgba(${mutedRgb}, 0.12)`;
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        // 3. Computational Cell Rendering Pass (HYBRID / ASCII / DOT)
+        // 2. Computational Cell Rendering Pass (Seamless Radial Field — ZERO rectangular box edge!)
         const mode = s.mode;
-        const pulseRadius = s.pulseProgress * maxRadius * 1.15;
+        const pulseRadius = s.pulseProgress * fieldFadeRadius * 1.15;
         const pulseBand = cellSize * 4.2;
         const isPulsing = s.pulseProgress < 1.35;
 
@@ -573,46 +586,59 @@ export default function SpatialFieldCanvas({
             const idx = r * cols + c;
             const kind = kindBuf[idx];
 
+            const distFromCenter = Math.hypot(px - cx, py - cy);
+            // Fade the field around the sculpture's projected center.
+            const radialEnvelope = Math.max(
+              0,
+              1 - Math.pow(distFromCenter / fieldFadeRadius, 2.2)
+            );
+
             let pulseBoost = 0;
-            if (isPulsing) {
-              const distFromCenter = Math.hypot(px - cx, py - cy);
+            if (isPulsing && radialEnvelope > 0.01) {
               const delta = Math.abs(distFromCenter - pulseRadius);
               if (delta < pulseBand) {
-                pulseBoost = (1 - delta / pulseBand) * (1 - s.pulseProgress / 1.35);
+                pulseBoost =
+                  (1 - delta / pulseBand) *
+                  (1 - s.pulseProgress / 1.35) *
+                  radialEnvelope;
               }
             }
 
             let pointerBoost = 0;
-            if (s.isHovering) {
+            if (s.isHovering && radialEnvelope > 0.02) {
               const distPtr = Math.hypot(px - s.pointerPxX, py - s.pointerPxY);
               if (distPtr < 84) {
-                pointerBoost = (1 - distPtr / 84) * 0.72;
+                pointerBoost = (1 - distPtr / 84) * 0.7 * radialEnvelope;
               }
             }
 
             if (kind === 0) {
+              if (radialEnvelope <= 0.03) continue;
+
               if (mode === "ascii") {
-                const isMajorGrid = c % 6 === 0 && r % 6 === 0;
                 const isSubGrid = c % 2 === 0 && r % 2 === 0;
-                if (pulseBoost > 0.28) {
-                  ctx.fillStyle = `rgba(${signalRgb}, ${(pulseBoost * 0.5).toFixed(3)})`;
-                  ctx.fillText("░", px, py);
-                } else if (isMajorGrid) {
-                  ctx.fillStyle = `rgba(${mutedRgb}, ${(0.24 + pointerBoost * 0.36).toFixed(3)})`;
-                  ctx.fillText("+", px, py);
-                } else if (isSubGrid) {
-                  ctx.fillStyle = `rgba(${mutedRgb}, ${(0.07 + pointerBoost * 0.24).toFixed(3)})`;
+                if (pulseBoost > 0.24) {
+                  ctx.fillStyle = `rgba(${signalRgb}, ${(pulseBoost * 0.48).toFixed(3)})`;
                   ctx.fillText("·", px, py);
+                } else if (isSubGrid) {
+                  const alpha = (0.055 * radialEnvelope + pointerBoost * 0.22);
+                  if (alpha > 0.012) {
+                    ctx.fillStyle = `rgba(${mutedRgb}, ${alpha.toFixed(3)})`;
+                    ctx.fillText("·", px, py);
+                  }
                 }
               } else {
-                const baseAlpha = mode === "dot" ? 0.12 : 0.095;
+                const baseAlpha = (mode === "dot" ? 0.095 : 0.07) * radialEnvelope;
                 const energy = Math.min(1, pointerBoost + pulseBoost * 1.1);
+                const alpha = baseAlpha + energy * 0.3;
+                if (alpha <= 0.01) continue;
+
                 const dotRadius =
-                  (mode === "dot" ? 0.85 : 0.7) + energy * (mode === "dot" ? 1.45 : 1.0);
-                if (pulseBoost > 0.34) {
-                  ctx.fillStyle = `rgba(${signalRgb}, ${(0.2 + pulseBoost * 0.55).toFixed(3)})`;
+                  (mode === "dot" ? 0.78 : 0.65) + energy * (mode === "dot" ? 1.3 : 0.9);
+                if (pulseBoost > 0.32) {
+                  ctx.fillStyle = `rgba(${signalRgb}, ${(0.18 + pulseBoost * 0.5).toFixed(3)})`;
                 } else {
-                  ctx.fillStyle = `rgba(${mutedRgb}, ${(baseAlpha + energy * 0.34).toFixed(3)})`;
+                  ctx.fillStyle = `rgba(${mutedRgb}, ${alpha.toFixed(3)})`;
                 }
                 ctx.beginPath();
                 ctx.arc(px, py, dotRadius, 0, Math.PI * 2);
@@ -671,39 +697,6 @@ export default function SpatialFieldCanvas({
           }
         }
 
-        // 4. Minimal Calibrated 3D Origin Datum Gizmo (bottom-left)
-        const gizmoX = 32;
-        const gizmoY = height - 30;
-        const gizmoR = 15;
-        const gizmoAxes: { v: Vec3; label: string; accent?: boolean }[] = [
-          { v: { x: 1, y: 0, z: 0 }, label: "X" },
-          { v: { x: 0, y: 1, z: 0 }, label: "Y" },
-          { v: { x: 0, y: 0, z: 1 }, label: "Z", accent: true },
-        ];
-        ctx.save();
-        ctx.font = '400 8.5px "Departure Mono", monospace';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        gizmoAxes.forEach(({ v, label, accent }) => {
-          const r = rotatePoint(v, s.pitch, s.yaw, 0);
-          const gx = gizmoX + r.x * gizmoR;
-          const gy = gizmoY - r.y * gizmoR;
-          ctx.strokeStyle = accent ? signalHex : `rgba(${mutedRgb}, 0.48)`;
-          ctx.lineWidth = accent ? 1.15 : 0.85;
-          ctx.beginPath();
-          ctx.moveTo(gizmoX, gizmoY);
-          ctx.lineTo(gx, gy);
-          ctx.stroke();
-
-          ctx.fillStyle = accent ? signalHex : `rgba(${mutedRgb}, 0.7)`;
-          ctx.fillText(
-            label,
-            gizmoX + r.x * (gizmoR + 7),
-            gizmoY - r.y * (gizmoR + 7)
-          );
-        });
-        ctx.restore();
-
         s.frameCount++;
         if (s.frameCount % 12 === 0 || s.frameCount === 1) {
           const pitchDeg = Math.round(((s.pitch * 180) / Math.PI) % 360);
@@ -723,9 +716,15 @@ export default function SpatialFieldCanvas({
       }
     };
 
+    if (reducedMotion) {
+      requestStillFrame.current = () => {
+        if (!rafId) rafId = window.requestAnimationFrame(render);
+      };
+    }
     render();
 
     return () => {
+      requestStillFrame.current = null;
       window.cancelAnimationFrame(rafId);
       window.cancelAnimationFrame(resizeRaf);
       ro.disconnect();
@@ -757,6 +756,7 @@ export default function SpatialFieldCanvas({
       s.velPitch = dy * 0.0022;
       s.lastX = e.clientX;
       s.lastY = e.clientY;
+      requestStillFrame.current?.();
     }
   };
 
@@ -806,46 +806,7 @@ export default function SpatialFieldCanvas({
   const currentMeta = sculptureMeta[sculpture];
 
   return (
-    <div
-      className={`flex flex-col h-full bg-surface-1/40 border border-rule ${className}`}
-    >
-      {/* Top Engineering Header + Computational Mode Switcher */}
-      <div className="px-3.5 py-2 border-b border-rule bg-surface-1/80 flex items-center justify-between gap-2 text-[10px] font-mono-spec">
-        <div className="flex items-center gap-2 text-ink-2 min-w-0">
-          <span className="h-1.5 w-1.5 bg-signal shrink-0" aria-hidden="true" />
-          <span className="truncate uppercase tracking-[0.08em] text-ink-1">
-            {currentMeta.figTitle}
-          </span>
-        </div>
-
-        <div
-          className="flex items-center border border-rule bg-surface-0 shrink-0"
-          role="tablist"
-          aria-label="Computational graphics render mode"
-        >
-          {modeOptions.map((opt) => {
-            const active = activeMode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setMode(opt.id)}
-                className={`px-2 py-0.5 text-[9.5px] font-mono-spec uppercase tracking-[0.08em] transition-colors cursor-pointer ${
-                  active
-                    ? "bg-ink-0 text-surface-0"
-                    : "text-ink-2 hover:text-ink-0"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Interactive 60fps Morphing ASCII × Dot Matrix Canvas Stage */}
+    <div className={`flex flex-col h-full bg-transparent ${className}`}>
       <div
         ref={containerRef}
         onPointerEnter={() => {
@@ -864,34 +825,15 @@ export default function SpatialFieldCanvas({
         onDoubleClick={handleReset}
         role="img"
         aria-label={`Interactive 3D morphing computational CAD model currently showing ${currentMeta.figTitle}. Drag to orbit 360 degrees.`}
-        className="relative flex-1 min-w-0 min-h-[300px] sm:min-h-[360px] lg:min-h-[430px] w-full select-none touch-none overflow-hidden cursor-grab active:cursor-grabbing"
+        className="relative flex-1 min-w-0 min-h-[360px] sm:min-h-[430px] lg:min-h-[520px] w-full select-none touch-none cursor-grab active:cursor-grabbing"
       >
         <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
-
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2 left-2.5 text-[10px] font-mono-spec text-ink-3"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2 right-2.5 text-[10px] font-mono-spec text-ink-3"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 right-2.5 text-[10px] font-mono-spec text-ink-3"
-        >
-          +
-        </span>
       </div>
 
-      {/* Bottom Morph Form Selector & Calibrated Telemetry Rail */}
-      <div className="px-3.5 py-2 border-t border-rule bg-surface-1/80 flex items-center justify-between gap-2 text-[10px] font-mono-spec text-ink-2">
+      {/* Whisper-Quiet Borderless Floating Controls (Zero Box Borders) */}
+      <div className="pt-2 px-2 lg:pr-12 xl:pr-16 flex flex-wrap items-center justify-between gap-3 text-[10px] font-mono-spec text-ink-3">
         <div
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0"
+          className="flex items-center gap-3 min-w-0"
           role="tablist"
           aria-label="Morph 3D CAD model selection"
         >
@@ -905,7 +847,7 @@ export default function SpatialFieldCanvas({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onSelectSculpture?.(id)}
-                className={`inline-flex items-center gap-1 uppercase tracking-[0.05em] transition-colors cursor-pointer shrink-0 ${
+                className={`inline-flex items-center gap-1 uppercase tracking-[0.06em] transition-colors cursor-pointer shrink-0 ${
                   active ? "text-ink-0" : "text-ink-3 hover:text-ink-1"
                 }`}
               >
@@ -921,19 +863,43 @@ export default function SpatialFieldCanvas({
             <button
               type="button"
               onClick={onResumeAutoSync}
-              className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] border border-rule text-ink-3 hover:border-signal hover:text-signal transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center text-[9.5px] uppercase tracking-[0.08em] text-signal hover:text-ink-0 transition-colors cursor-pointer shrink-0"
               title="Resume role-synchronized auto morphing"
             >
-              SYNC
+              · SYNC
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className="hidden xl:inline tabular-nums text-ink-3">
-            θ <span className="text-ink-1">{telemetry.pitch >= 0 ? `+${telemetry.pitch}` : telemetry.pitch}°</span>{" "}
-            φ <span className="text-ink-1">{telemetry.yaw >= 0 ? `+${telemetry.yaw}` : telemetry.yaw}°</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <div
+            className="flex items-center gap-2"
+            role="tablist"
+            aria-label="Computational graphics render mode"
+          >
+            {modeOptions.map((opt) => {
+              const active = activeMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMode(opt.id)}
+                  className={`text-[9.5px] font-mono-spec uppercase tracking-[0.08em] transition-colors cursor-pointer ${
+                    active ? "text-signal" : "text-ink-3 hover:text-ink-0"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="hidden xl:inline tabular-nums text-ink-3/70">
+            {telemetry.pitch >= 0 ? `+${telemetry.pitch}` : telemetry.pitch}°/{telemetry.yaw >= 0 ? `+${telemetry.yaw}` : telemetry.yaw}°
           </span>
+
           <button
             type="button"
             onClick={(e) => {
@@ -942,9 +908,9 @@ export default function SpatialFieldCanvas({
             }}
             aria-label="Reset orientation and resume auto morph"
             title={labels.reset}
-            className="inline-flex h-5 w-5 items-center justify-center text-ink-2 hover:text-signal border border-rule hover:border-signal transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center text-ink-3 hover:text-signal transition-colors cursor-pointer"
           >
-            <RotateCcw className="h-2.5 w-2.5" />
+            <RotateCcw className="h-3 w-3" />
           </button>
         </div>
       </div>
