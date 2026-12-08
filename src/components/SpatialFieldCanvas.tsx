@@ -486,11 +486,11 @@ export default function SpatialFieldCanvas({
                 const hAbove = Math.max(0, ly + (partId === 1 ? 0.3 : -0.05));
                 lz += hAbove * bend * 1.45;
               } else if (s.targetId === "optimus" && partId === 7) {
-                // Humanoid head subtly turns toward cursor around neck pivot (y = 0.62)
-                const rel: Vec3 = { x: lx, y: ly - 0.62, z: lz };
+                // Humanoid head subtly turns toward cursor around upper-body neck pivot (y = 0.24)
+                const rel: Vec3 = { x: lx, y: ly - 0.24, z: lz };
                 const gRot = rotatePoint(rel, gazePitch * settle, gazeYaw * settle, 0);
                 lx = gRot.x;
-                ly = gRot.y + 0.62;
+                ly = gRot.y + 0.24;
                 lz = gRot.z;
                 const gn = rotatePoint(
                   { x: lnx, y: lny, z: lnz },

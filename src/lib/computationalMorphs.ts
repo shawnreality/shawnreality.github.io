@@ -22,9 +22,9 @@ const SCULPTURE_DEFAULTS: Record<
   MorphSculptureId,
   { index: string; defaultPitch: number; defaultYaw: number }
 > = {
-  hand: { index: "01", defaultPitch: 0.08, defaultYaw: -0.22 },
+  hand: { index: "01", defaultPitch: 0.12, defaultYaw: -0.34 },
   xr: { index: "02", defaultPitch: 0.16, defaultYaw: -0.44 },
-  optimus: { index: "03", defaultPitch: 0.06, defaultYaw: -0.26 },
+  optimus: { index: "03", defaultPitch: 0.08, defaultYaw: -0.26 },
 };
 
 let cachedPromise: Promise<Record<MorphSculptureId, SculptureCloud>> | null = null;
